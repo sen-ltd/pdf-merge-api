@@ -82,3 +82,9 @@ Every test generates its own tiny PDF fixture inline with `pdf-lib`'s `PDFDocume
 ## License
 
 MIT
+
+<!-- sen-publish:links -->
+## Links
+
+- 📝 dev.to: https://dev.to/sendotltd/pdf-lib-is-an-under-appreciated-gem-a-tiny-pdf-api-in-typescript-1jpk
+<!-- /sen-publish:links -->
