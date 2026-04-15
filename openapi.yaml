@@ -1,0 +1,144 @@
+openapi: 3.0.3
+info:
+  title: pdf-merge-api
+  version: 0.1.0
+  description: |
+    A small HTTP API for PDF merge / split / rotate / info built on
+    Hono and pdf-lib. Pure JavaScript, no native dependencies.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8000
+paths:
+  /health:
+    get:
+      summary: Liveness and config snapshot
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  version: { type: string }
+                  pdf_lib_version: { type: string }
+                  max_upload_mb: { type: number }
+  /merge:
+    post:
+      summary: Merge two or more PDFs into a single document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              required: [files]
+      responses:
+        '200':
+          description: merged PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '413': { description: payload too large }
+        '415': { description: unsupported media type (magic-byte mismatch) }
+        '422': { description: validation error }
+  /split:
+    post:
+      summary: Extract specific pages into a new PDF
+      parameters:
+        - in: query
+          name: ranges
+          required: true
+          schema: { type: string, example: "1-3,5,7-9" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+              required: [file]
+      responses:
+        '200':
+          description: extracted PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '413': { description: payload too large }
+        '415': { description: unsupported media type }
+        '422': { description: validation error }
+  /rotate:
+    post:
+      summary: Rotate pages by 90, 180, or 270 degrees
+      parameters:
+        - in: query
+          name: rotation
+          required: true
+          schema: { type: integer, enum: [90, 180, 270] }
+        - in: query
+          name: pages
+          required: false
+          schema: { type: string, example: "1,3,5" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+              required: [file]
+      responses:
+        '200':
+          description: rotated PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '422': { description: validation error }
+  /info:
+    post:
+      summary: Introspect a PDF
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+              required: [file]
+      responses:
+        '200':
+          description: info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page_count: { type: integer }
+                  pages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        number: { type: integer }
+                        width: { type: number }
+                        height: { type: number }
+                        rotation: { type: integer }
+                  metadata:
+                    type: object
+                    properties:
+                      title: { type: string, nullable: true }
+                      author: { type: string, nullable: true }
+                      creator: { type: string, nullable: true }
+                      producer: { type: string, nullable: true }
+                      subject: { type: string, nullable: true }
